@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI多智能体社会模拟系统</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <!-- ECharts -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        body { padding: 20px; background-color: #f8f9fa; }
+        .sidebar { height: 100vh; position: sticky; top: 20px; }
+        .metric-card { text-align: center; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <!-- 顶部标题 -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <h1 class="text-center">🍻 AI驱动多智能体社会模拟系统</h1>
+                <hr>
+            </div>
+        </div>
+        <!-- 主体布局 -->
+        <div class="row">
+            <!-- 左侧侧边栏：模拟控制 -->
+            <div class="col-2 sidebar">
+                <div class="card p-3">
+                    <h4>模拟控制</h4>
+                    <div class="mb-3">
+                        <label class="form-label">总回合数</label>
+                        <input type="range" class="form-range" min="10" max="100" value="30" step="10" id="totalRound">
+                        <div class="text-center" id="totalRoundText">30 回合</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">模拟速度（秒/回合）</label>
+                        <input type="range" class="form-range" min="0.1" max="2.0" value="0.5" step="0.1" id="simSpeed">
+                        <div class="text-center" id="simSpeedText">0.5 秒/回合</div>
+                    </div>
+                    <div class="d-grid gap-2 mb-2">
+                        <button class="btn btn-primary" id="startBtn">开始模拟</button>
+                        <button class="btn btn-warning text-white" id="pauseBtn" disabled>暂停模拟</button>
+                        <button class="btn btn-outline-danger" id="resetBtn">重置模拟</button>
+                    </div>
+                </div>
+            </div>
+            <!-- 右侧主内容区 -->
+            <div class="col-10">
+                <div class="card">
+                    <div class="card-body">
+                        <!-- 标签页导航 -->
+                        <ul class="nav nav-tabs mb-3" id="mainTab" role="tablist">
+                            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab1">📊 模拟看板</button></li>
+                            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab2">👥 NPC详情</button></li>
+                            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab3">🕸️ 关系网络</button></li>
+                            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab4">📖 事件日志</button></li>
+                            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab5">📖 故事叙事</button></li>
+                        </ul>
+                        <!-- 标签页内容 -->
+                        <div class="tab-content">
+                            <!-- 标签1：模拟看板 -->
+                            <div class="tab-pane fade show active" id="tab1">
+                                <h4>核心指标</h4>
+                                <div class="row mb-4" id="metricCardRow"></div>
+                                <hr>
+                                <h4>模拟进度</h4>
+                                <div class="progress mb-4" style="height: 30px;">
+                                    <div class="progress-bar progress-bar-striped progress-bar-animated" id="simProgress" style="width: 0%">模拟进度：0%</div>
+                                </div>
+                                <hr>
+                                <h4>核心指标趋势图</h4>
+                                <div class="row">
+                                    <div class="col-4"><h6 class="text-center">平均饥饿值趋势</h6><div id="trendHungerChart" style="height: 350px;"></div></div>
+                                    <div class="col-4"><h6 class="text-center">平均声望趋势</h6><div id="trendReputationChart" style="height: 350px;"></div></div>
+                                    <div class="col-4"><h6 class="text-center">战斗次数趋势</h6><div id="trendCombatChart" style="height: 350px;"></div></div>
+                                </div>
+                            </div>
+                            <!-- 标签2：NPC详情 -->
+                            <div class="tab-pane fade" id="tab2">
+                                <h4>NPC状态列表</h4>
+                                <p class="text-muted small">💡 点击NPC名字可查看详细信息</p>
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-hover" id="npcTable">
+                                        <thead class="table-dark">
+                                            <tr>
+                                                <th>名字</th>
+                                                <th>存活状态</th>
+                                                <th>武力</th>
+                                                <th>智力</th>
+                                                <th>魅力</th>
+                                                <th>道德</th>
+                                                <th>声望</th>
+                                                <th>金币</th>
+                                                <th>食物</th>
+                                                <th>饥饿值</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="npcTableBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <!-- 标签3：关系网络 -->
+                            <div class="tab-pane fade" id="tab3"><h4 class="text-center mb-3">NPC关系网络图</h4><div id="relationshipChart" style="height: 600px; width: 100%;"></div></div>
+                            <!-- 标签4：事件日志 -->
+                            <div class="tab-pane fade" id="tab4">
+                                <div class="row mb-3">
+                                    <div class="col-6">
+                                        <label>筛选回合范围</label>
+                                        <div class="d-flex gap-2">
+                                            <input type="number" class="form-control" min="1" max="100" value="1" id="roundFilterMin">
+                                            <span class="align-self-center">-</span>
+                                            <input type="number" class="form-control" min="1" max="100" value="30" id="roundFilterMax">
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <label>筛选事件类型</label>
+                                        <select class="form-select" multiple id="typeFilter">
+                                            <option value="社交" selected>社交</option>
+                                            <option value="战斗" selected>战斗</option>
+                                            <option value="随机事件" selected>随机事件</option>
+                                            <option value="AI决策" selected>AI决策</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div id="eventLogBox" style="max-height: 600px; overflow-y: auto; padding: 15px; border: 1px solid #dee2e6; border-radius: 8px;"></div>
+                            </div>
+                            <!-- 标签5：故事叙事 -->
+                            <div class="tab-pane fade" id="tab5"><h4 class="text-center mb-3">模拟故事叙事</h4><div id="storyBox" style="max-height: 700px; overflow-y: auto; padding: 20px; border: 1px solid #dee2e6; border-radius: 8px; line-height: 1.8;"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NPC详情弹窗 -->
+    <div class="modal fade" id="npcDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="npcDetailModalLabel">NPC详情</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-6">
+                            <h6 class="border-bottom pb-2 mb-3">📊 基础属性</h6>
+                            <div id="modalBasicAttr"></div>
+                        </div>
+                        <div class="col-6">
+                            <h6 class="border-bottom pb-2 mb-3">💰 资源与状态</h6>
+                            <div id="modalResource"></div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-4"><h6 class="border-bottom pb-2 mb-3">🤝 结盟列表</h6><div id="modalAlliance" class="small"></div></div>
+                        <div class="col-4"><h6 class="border-bottom pb-2 mb-3">💸 债务列表</h6><div id="modalDebt" class="small"></div></div>
+                        <div class="col-4"><h6 class="border-bottom pb-2 mb-3">🧠 历史AI决策</h6><div id="modalAiHistory" class="small" style="max-height: 200px; overflow-y: auto;"></div></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // ====================== 1. 全局初始数据 ======================
+        const initialData = {
+            roundState: { round_num: 0, total_rounds: 30, alive_agent_count: 4, total_event_count: 0, combat_count: 0, random_event: null },
+            npcList: [
+                { name: "Alice", is_alive: true, attributes: { force: 59, intelligence: 36, charisma: 60, morality: 51, reputation: 55, hunger: 2.0 }, resources: { gold: 34, food: 2 }, alliances: ["David"], debts: {"Bob": 5}, ai_decision: "休息", ai_decision_history: [] },
+                { name: "Bob", is_alive: true, attributes: { force: 100, intelligence: 32, charisma: 20, morality: 13, reputation: 30, hunger: 1.56 }, resources: { gold: 21, food: 3 }, alliances: [], debts: {"Alice": -5}, ai_decision: "休息", ai_decision_history: [] },
+                { name: "Cooper", is_alive: true, attributes: { force: 77, intelligence: 8, charisma: 15, morality: 14, reputation: 25, hunger: 1.0 }, resources: { gold: 31, food: 1 }, alliances: [], debts: {}, ai_decision: "休息", ai_decision_history: [] },
+                { name: "David", is_alive: true, attributes: { force: 20, intelligence: 50, charisma: 70, morality: 40, reputation: 55, hunger: 1.85 }, resources: { gold: 17, food: 3 }, alliances: ["Alice"], debts: {}, ai_decision: "休息", ai_decision_history: [] }
+            ],
+            relationship: {
+                nodes: [
+                    {id: "Alice", name: "Alice", group: 1},
+                    {id: "Bob", name: "Bob", group: 2},
+                    {id: "Cooper", name: "Cooper", group: 2},
+                    {id: "David", name: "David", group: 1}
+                ],
+                links: [
+                    {source: "Alice", target: "David", value: 88, type: "友好"},
+                    {source: "Cooper", target: "Alice", value: 10, type: "敌对"},
+                    {source: "Cooper", target: "David", value: 0, type: "敌对"},
+                    {source: "Alice", target: "Bob", value: 20, type: "中立"}
+                ]
+            },
+            eventLogs: [],
+            trendData: { rounds: [], avgHunger: [], avgReputation: [], combatCount: [] }
+        };
+
+        // 当前运行时数据
+        let mockRoundState = JSON.parse(JSON.stringify(initialData.roundState));
+        let mockNpcList = JSON.parse(JSON.stringify(initialData.npcList));
+        let mockRelationship = JSON.parse(JSON.stringify(initialData.relationship));
+        let mockEventLogs = JSON.parse(JSON.stringify(initialData.eventLogs));
+        let trendData = JSON.parse(JSON.stringify(initialData.trendData));
+
+        // 模拟控制变量
+        let simTimer = null;
+        let isSimRunning = false;
+        let simSpeed = 0.5;
+
+        // 图表实例
+        let relationshipChart, trendHungerChart, trendReputationChart, trendCombatChart;
+
+        // ====================== 2. 核心渲染函数 ======================
+        function renderMetricCard() {
+            const cardRow = document.getElementById("metricCardRow");
+            cardRow.innerHTML = `
+                <div class="col-3"><div class="metric-card bg-white"><h3>${mockRoundState.round_num} / ${mockRoundState.total_rounds}</h3><p>当前回合</p></div></div>
+                <div class="col-3"><div class="metric-card bg-white"><h3>${mockRoundState.alive_agent_count} / ${mockNpcList.length}</h3><p>存活NPC</p></div></div>
+                <div class="col-3"><div class="metric-card bg-white"><h3>${mockRoundState.total_event_count}</h3><p>总事件数</p></div></div>
+                <div class="col-3"><div class="metric-card bg-white"><h3>${mockRoundState.combat_count}</h3><p>总战斗次数</p></div></div>
+            `;
+            const progress = (mockRoundState.round_num / mockRoundState.total_rounds) * 100;
+            const progressBar = document.getElementById("simProgress");
+            progressBar.style.width = `${progress}%`;
+            progressBar.innerText = `模拟进度：${progress.toFixed(1)}%`;
+        }
+
+        function renderNpcTable() {
+            const tbody = document.getElementById("npcTableBody");
+            tbody.innerHTML = "";
+            mockNpcList.forEach(npc => {
+                const aliveText = npc.is_alive ? '<span class="text-success">✅ 存活</span>' : '<span class="text-danger">❌ 死亡</span>';
+                const hungerColor = npc.attributes.hunger > 8 ? 'text-danger fw-bold' : '';
+                tbody.innerHTML += `
+                    <tr>
+                        <td><button class="btn btn-link p-0 text-decoration-none npc-name-btn" data-npc-name="${npc.name}" style="cursor: pointer; font-weight: bold;">${npc.name}</button></td>
+                        <td>${aliveText}</td>
+                        <td>${npc.attributes.force}</td>
+                        <td>${npc.attributes.intelligence}</td>
+                        <td>${npc.attributes.charisma}</td>
+                        <td>${npc.attributes.morality}</td>
+                        <td>${npc.attributes.reputation}</td>
+                        <td>${npc.resources.gold}</td>
+                        <td>${npc.resources.food}</td>
+                        <td class="${hungerColor}">${npc.attributes.hunger}</td>
+                    </tr>
+                `;
+            });
+            document.querySelectorAll(".npc-name-btn").forEach(btn => {
+                btn.addEventListener("click", () => openNpcDetailModal(btn.getAttribute("data-npc-name")));
+            });
+        }
+
+        function openNpcDetailModal(npcName) {
+            const npc = mockNpcList.find(n => n.name === npcName);
+            if (!npc) return;
+            document.getElementById("npcDetailModalLabel").innerText = `📋 ${npc.name} 的详细信息`;
+            document.getElementById("modalBasicAttr").innerHTML = `
+                <p><strong>存活状态：</strong>${npc.is_alive ? '✅ 存活' : '❌ 死亡'}</p>
+                <p><strong>武力：</strong>${npc.attributes.force}</p>
+                <p><strong>智力：</strong>${npc.attributes.intelligence}</p>
+                <p><strong>魅力：</strong>${npc.attributes.charisma}</p>
+                <p><strong>道德：</strong>${npc.attributes.morality}</p>
+                <p><strong>声望：</strong>${npc.attributes.reputation}</p>
+                <p><strong>饥饿值：</strong><span class="${npc.attributes.hunger > 8 ? 'text-danger' : ''}">${npc.attributes.hunger}</span></p>
+            `;
+            document.getElementById("modalResource").innerHTML = `
+                <p><strong>金币：</strong>💰 ${npc.resources.gold}</p>
+                <p><strong>食物：</strong>🍖 ${npc.resources.food}</p>
+                <p><strong>本回合决策：</strong><span class="text-primary">${npc.ai_decision}</span></p>
+            `;
+            document.getElementById("modalAlliance").innerHTML = npc.alliances.length > 0 
+                ? npc.alliances.map(name => `<span class="badge bg-success me-1 mb-1">🤝 ${name}</span>`).join('')
+                : '<span class="text-muted">暂无结盟</span>';
+            let debtHtml = '';
+            if (Object.keys(npc.debts).length > 0) {
+                for (const [name, amount] of Object.entries(npc.debts)) {
+                    const badgeClass = amount > 0 ? 'bg-warning text-dark' : 'bg-info text-dark';
+                    const text = amount > 0 ? `欠 ${name} 💰${amount}` : `${name} 欠自己 💰${Math.abs(amount)}`;
+                    debtHtml += `<span class="badge ${badgeClass} me-1 mb-1">${text}</span>`;
+                }
+            } else {
+                debtHtml = '<span class="text-muted">暂无债务</span>';
+            }
+            document.getElementById("modalDebt").innerHTML = debtHtml;
+            document.getElementById("modalAiHistory").innerHTML = npc.ai_decision_history.length > 0
+                ? npc.ai_decision_history.map(d => `<p class="mb-1 text-secondary">• ${d}</p>`).join('')
+                : '<span class="text-muted">暂无历史决策</span>';
+            new bootstrap.Modal(document.getElementById('npcDetailModal')).show();
+        }
+
+        function renderEventLog() {
+            const logBox = document.getElementById("eventLogBox");
+            const minRound = Number(document.getElementById("roundFilterMin").value);
+            const maxRound = Number(document.getElementById("roundFilterMax").value);
+            const selectedTypes = Array.from(document.getElementById("typeFilter").selectedOptions).map(opt => opt.value);
+            const filteredLogs = mockEventLogs.filter(log => log.round_num >= minRound && log.round_num <= maxRound && selectedTypes.includes(log.type));
+            logBox.innerHTML = "";
+            filteredLogs.reverse().forEach(log => {
+                let typeClass = "", typeBadge = "";
+                if (log.type === "社交") { typeClass = "border-start border-primary"; typeBadge = '<span class="badge bg-primary me-2">社交</span>'; }
+                if (log.type === "战斗") { typeClass = "border-start border-danger"; typeBadge = '<span class="badge bg-danger me-2">战斗</span>'; }
+                if (log.type === "随机事件") { typeClass = "border-start border-purple"; typeBadge = '<span class="badge bg-purple me-2">随机事件</span>'; }
+                if (log.type === "AI决策") { typeClass = "border-start border-success"; typeBadge = '<span class="badge bg-success me-2">AI决策</span>'; }
+                logBox.innerHTML += `<div class="p-3 mb-2 bg-light rounded ${typeClass}"><div class="fw-bold small text-muted mb-1">第${log.round_num}轮</div><div>${typeBadge}${log.content}</div></div>`;
+            });
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function renderStory() {
+            const storyBox = document.getElementById("storyBox");
+            storyBox.innerHTML = "";
+            mockEventLogs.forEach(log => {
+                let storyClass = "";
+                if (log.type === "战斗") storyClass = "text-danger";
+                if (log.type === "AI决策") storyClass = "text-success";
+                storyBox.innerHTML += `<div class="mb-3 pb-2 border-bottom"><span class="fw-bold text-muted">【第${log.round_num}回合】</span><span class="${storyClass}">${log.content}</span></div>`;
+            });
+            storyBox.scrollTop = storyBox.scrollHeight;
+        }
+
+        function initCharts() {
+            // 关系网络图
+            relationshipChart = echarts.init(document.getElementById("relationshipChart"));
+            updateRelationshipChart();
+
+            // 三个趋势图
+            trendHungerChart = echarts.init(document.getElementById("trendHungerChart"));
+            trendReputationChart = echarts.init(document.getElementById("trendReputationChart"));
+            trendCombatChart = echarts.init(document.getElementById("trendCombatChart"));
+            updateTrendCharts();
+
+            window.addEventListener("resize", () => {
+                relationshipChart.resize();
+                trendHungerChart.resize();
+                trendReputationChart.resize();
+                trendCombatChart.resize();
+            });
+        }
+
+        function updateRelationshipChart() {
+            const links = mockRelationship.links.map(link => {
+                let color = "#6c757d";
+                if (link.type === "友好") color = "#198754";
+                if (link.type === "敌对") color = "#dc3545";
+                return { ...link, lineStyle: { width: Math.max(2, link.value / 10), color: color } };
+            });
+            relationshipChart.setOption({
+                tooltip: {},
+                legend: [{ data: ["友好阵营", "敌对阵营", "中立阵营"] }],
+                series: [{
+                    type: "graph", layout: "force",
+                    data: mockRelationship.nodes.map(node => ({ ...node, symbolSize: 50, category: node.group })),
+                    links: links,
+                    categories: [{ name: "友好阵营" }, { name: "敌对阵营" }, { name: "中立阵营" }],
+                    roam: true,
+                    label: { show: true, position: "right", formatter: "{b}" },
+                    force: { repulsion: 2000 }
+                }]
+            });
+        }
+
+        function updateTrendCharts() {
+            trendHungerChart.setOption({
+                xAxis: { type: "category", data: trendData.rounds },
+                yAxis: { type: "value", name: "饥饿值", min: 0, max: 10 },
+                series: [{ type: "line", data: trendData.avgHunger, smooth: true, itemStyle: { color: "#ff7f0e" } }]
+            });
+            trendReputationChart.setOption({
+                xAxis: { type: "category", data: trendData.rounds },
+                yAxis: { type: "value", name: "声望", min: 0, max: 100 },
+                series: [{ type: "line", data: trendData.avgReputation, smooth: true, itemStyle: { color: "#198754" } }]
+            });
+            trendCombatChart.setOption({
+                xAxis: { type: "category", data: trendData.rounds },
+                yAxis: { type: "value", name: "战斗次数", min: 0 },
+                series: [{ type: "line", data: trendData.combatCount, smooth: true, step: "end", itemStyle: { color: "#dc3545" } }]
+            });
+        }
+
+        function renderAllPage() {
+            renderMetricCard();
+            renderNpcTable();
+            renderEventLog();
+            renderStory();
+        }
+
+        // ====================== 3. 模拟控制逻辑 ======================
+        function simulateOneRound() {
+            if (mockRoundState.round_num >= mockRoundState.total_rounds) {
+                pauseSim();
+                alert("🎉 模拟已结束！");
+                return;
+            }
+
+            mockRoundState.round_num++;
+            mockRoundState.total_event_count++;
+
+            // 随机生成事件
+            const eventTypes = ["社交", "战斗", "随机事件", "AI决策"];
+            const randomType = eventTypes[Math.floor(Math.random() * eventTypes.length)];
+            const randomNpc = mockNpcList[Math.floor(Math.random() * mockNpcList.length)];
+            let eventContent = "";
+
+            if (randomType === "战斗") {
+                mockRoundState.combat_count++;
+                eventContent = `${randomNpc.name} 向另一名NPC发起了攻击！`;
+            } else if (randomType === "社交") {
+                eventContent = `${randomNpc.name} 和朋友闲聊了一会儿，关系变得更好了。`;
+            } else if (randomType === "随机事件") {
+                eventContent = "触发了随机事件：发现了一个宝箱！";
+            } else {
+                eventContent = `${randomNpc.name} 做出了AI决策：寻找食物。`;
+                randomNpc.ai_decision = "寻找食物";
+                randomNpc.ai_decision_history.push(`第${mockRoundState.round_num}回合：寻找食物`);
+            }
+
+            // 更新NPC饥饿值
+            mockNpcList.forEach(npc => {
+                if (npc.is_alive) npc.attributes.hunger = Math.min(10, npc.attributes.hunger + 0.3);
+            });
+
+            // 记录事件
+            mockEventLogs.push({
+                round_num: mockRoundState.round_num,
+                timestamp: `00:${String(mockRoundState.round_num).padStart(2, '0')}`,
+                type: randomType,
+                content: eventContent
+            });
+
+            // 更新趋势数据
+            const aliveNpcs = mockNpcList.filter(n => n.is_alive);
+            const avgHunger = aliveNpcs.length > 0 ? (aliveNpcs.reduce((sum, n) => sum + n.attributes.hunger, 0) / aliveNpcs.length).toFixed(1) : 0;
+            const avgReputation = aliveNpcs.length > 0 ? (aliveNpcs.reduce((sum, n) => sum + n.attributes.reputation, 0) / aliveNpcs.length).toFixed(1) : 0;
+            trendData.rounds.push(mockRoundState.round_num);
+            trendData.avgHunger.push(Number(avgHunger));
+            trendData.avgReputation.push(Number(avgReputation));
+            trendData.combatCount.push(mockRoundState.combat_count);
+
+            // 重新渲染
+            renderAllPage();
+            updateTrendCharts();
+        }
+
+        function startSim() {
+            if (isSimRunning) return;
+            isSimRunning = true;
+            document.getElementById("startBtn").disabled = true;
+            document.getElementById("pauseBtn").disabled = false;
+            simTimer = setInterval(simulateOneRound, simSpeed * 1000);
+        }
+
+        function pauseSim() {
+            isSimRunning = false;
+            clearInterval(simTimer);
+            document.getElementById("startBtn").disabled = false;
+            document.getElementById("pauseBtn").disabled = true;
+        }
+
+        function resetSim() {
+            pauseSim();
+            // 恢复初始数据
+            mockRoundState = JSON.parse(JSON.stringify(initialData.roundState));
+            mockNpcList = JSON.parse(JSON.stringify(initialData.npcList));
+            mockRelationship = JSON.parse(JSON.stringify(initialData.relationship));
+            mockEventLogs = JSON.parse(JSON.stringify(initialData.eventLogs));
+            trendData = JSON.parse(JSON.stringify(initialData.trendData));
+            // 重新渲染
+            renderAllPage();
+            updateRelationshipChart();
+            updateTrendCharts();
+        }
+
+        // ====================== 4. 页面初始化（确保所有元素加载完再绑定）======================
+        window.onload = function() {
+            // 1. 先渲染页面
+            renderAllPage();
+            initCharts();
+
+            // 2. 绑定滑块事件
+            document.getElementById("totalRound").addEventListener("input", e => {
+                document.getElementById("totalRoundText").innerText = `${e.target.value} 回合`;
+                initialData.roundState.total_rounds = Number(e.target.value);
+                mockRoundState.total_rounds = Number(e.target.value);
+            });
+            document.getElementById("simSpeed").addEventListener("input", e => {
+                simSpeed = Number(e.target.value);
+                document.getElementById("simSpeedText").innerText = `${simSpeed} 秒/回合`;
+                if (isSimRunning) {
+                    pauseSim();
+                    startSim();
+                }
+            });
+
+            // 3. 绑定筛选器事件
+            document.getElementById("roundFilterMin").addEventListener("change", renderEventLog);
+            document.getElementById("roundFilterMax").addEventListener("change", renderEventLog);
+            document.getElementById("typeFilter").addEventListener("change", renderEventLog);
+
+            // 4. 绑定模拟控制按钮（这是关键！）
+            console.log("页面加载完成，正在绑定按钮..."); // 控制台输出日志，方便排查
+            document.getElementById("startBtn").addEventListener("click", function() {
+                console.log("开始模拟按钮被点击了！"); // 点击时在控制台输出
+                startSim();
+            });
+            document.getElementById("pauseBtn").addEventListener("click", pauseSim);
+            document.getElementById("resetBtn").addEventListener("click", resetSim);
+
+            console.log("✅ 所有按钮绑定成功！");
+        };
+    </script>
+</body>
+</html>
